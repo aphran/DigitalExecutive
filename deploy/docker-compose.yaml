@@ -1,0 +1,34 @@
+name: digital-executive
+
+services:
+  digital-executive:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        APP_PORT: ${APP_PORT:?run through ./digitalexec.sh}
+        HTTP_PROXY: ${BUILD_HTTP_PROXY:-}
+        http_proxy: ${BUILD_HTTP_PROXY:-}
+        HTTPS_PROXY: ${BUILD_HTTPS_PROXY:-}
+        https_proxy: ${BUILD_HTTPS_PROXY:-}
+    image: digital-executive:local
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:${APP_PORT}:${APP_PORT}"
+    environment:
+      PORT: ${APP_PORT}
+      PUBLIC_URL: ${PUBLIC_URL:?run through ./digitalexec.sh}
+    env_file:
+      - path: ./config/app.env
+        required: false
+    secrets:
+      - tls_key
+    volumes:
+      - app-data:/data
+
+secrets:
+  tls_key:
+    file: ./config/tls/key.pem
+
+volumes:
+  app-data:

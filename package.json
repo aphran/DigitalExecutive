@@ -35,5 +35,9 @@
     "officeparser": {
       "pdfjs-dist": "5.4.530"
     }
+  },
+  "allowScripts": {
+    "@ffprobe-installer/linux-x64": true,
+    "ffmpeg-static": true
   }
 }

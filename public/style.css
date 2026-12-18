@@ -39,8 +39,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 button svg { flex: 0 0 auto; width: 18px; height: 18px; }
 .sidebar { width: 270px; height: 100dvh; min-height: 0; padding: 18px 12px 12px; background: var(--sidebar); border: 0; gap: 8px; }
 .sidebar-brand { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 0 18px 8px; }
-.brand { font-size: 13px; color: #242424; gap: 8px; }
-.brand-icon { display: grid; place-items: center; width: 29px; height: 29px; background: #242424; color: #fff; padding: 0; font-size: 11px; border-radius: 7px; }
+.brand { font-size: 13px; color: #2563eb; gap: 8px; }
+.brand-icon { display: grid; place-items: center; width: 29px; height: 29px; background: #2563eb; color: #fff; padding: 0; font-size: 11px; border-radius: 7px; }
 .tool-button { width: 34px; height: 34px; flex: 0 0 34px; display: inline-flex; align-items: center; justify-content: center; padding: 7px; background: transparent; border: 1px solid transparent; border-radius: 6px; }
 .tool-button:hover { background: var(--selected); border-color: transparent; }
 .tool-button[aria-expanded="true"] { background: var(--selected); }
@@ -287,7 +287,7 @@ dialog .dreaming-indicator { width: 100%; background: #f0f5f3; border-color: #d7
 body.login-page { display: flex; align-items: center; justify-content: center; padding: 24px; height: auto; min-height: 100dvh; overflow: auto; background: #f5f5f4; }
 main.login-card { flex: 0 1 400px; width: min(400px, 100%); max-width: 400px; height: auto; min-height: 0; background: #fff; border: 1px solid var(--line, #dce1d8); border-radius: 14px; padding: 28px; display: grid; align-content: start; gap: 14px; }
 .login-providers:empty { display: none; }
-.login-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; }
+.login-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; color: #2563eb; }
 .login-card h1 { margin: 6px 0 0; font-size: 20px; }
 .login-error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fff0eb; color: #9e3b25; border: 1px solid #e9b5a5; font-size: 13px; }
 .login-error[hidden], .login-divider[hidden], .login-form[hidden], .login-hint[hidden], .login-form label[hidden] { display: none; }

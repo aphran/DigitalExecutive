@@ -14,10 +14,6 @@
     "eval:retrieval": "node evals/run.js --retrieval-only",
     "check": "for file in server.js lib/*.js lib/jobs/*.js lib/store/*.js routes/*.js evals/*.js public/*.js public/js/*.js; do node --check \"$file\" || exit 1; done"
   },
-  "allowScripts": {
-    "@ffprobe-installer/linux-x64@5.2.0": true,
-    "ffmpeg-static@5.3.0": true
-  },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",
     "@ffprobe-installer/ffprobe": "^2.1.2",

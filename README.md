@@ -300,14 +300,25 @@ through `PUBLIC_URL`. Except for `localhost`, every provider requires HTTPS
 redirect URIs, and session cookies are marked `Secure` only with an `https://`
 `PUBLIC_URL`. `AUTH=off` is refused unless the server binds to loopback.
 
-**Registering Bosch SSO.** Request an Entra ID app registration in the Bosch
-tenant through Bosch IT (the IdM / Azure app registration process), with:
-a *Web* platform redirect URI `<PUBLIC_URL>/auth/callback/bosch`; supported
-account types *single tenant*; delegated Microsoft Graph permissions `openid`,
-`profile` and `email` (no admin consent needed beyond the standard sign-in); and
-a client secret. Put the directory (tenant) ID, application (client) ID and secret
-into `.env`. To restrict access to certain employees, ask for *assignment required*
-on the enterprise application and assign the allowed users or groups.
+**Registering Bosch SSO.** Follow the Bosch
+[OIDC configuration](https://inside-docupedia.bosch.com/confluence/spaces/dirservices/pages/1781455568/OIDC+Configuration)
+and [onboarding process](https://inside-docupedia.bosch.com/confluence/spaces/dirservices/pages/1094166107/Bosch+IdP+Onboarding+Process).
+Register an Entra ID application in the Bosch tenant with *single tenant* accounts
+and a *Web* redirect URI `<PUBLIC_URL>/auth/callback/bosch`. For
+`https://openexec-wolf.internal.bosch.cloud`, the redirect URI is
+`https://openexec-wolf.internal.bosch.cloud/auth/callback/bosch`. Add the OIDC
+permissions `openid`, `profile` and `email`; remove `User.Read` if possible.
+Configure at least two owners on both the app registration and enterprise
+application. The first sign-in may require an administrator consent request and
+approval.
+
+Set `PUBLIC_URL` to the external HTTPS origin and supply `BOSCH_TENANT_ID`,
+`BOSCH_CLIENT_ID` and `BOSCH_CLIENT_SECRET` to the running server through its
+secure configuration. The client secret is sensitive; do not commit or share it.
+Restart the server after changing settings. To restrict SSO access to certain
+employees, enable *assignment required* on the enterprise application and assign
+the allowed users or groups. Other enabled sign-in methods remain available; set
+`AUTH_PASSWORD=off` if password sign-in must also be disabled.
 
 **Accounts and people.** Each first login creates an account and a new person
 named after the login. Logging in again with the same provider reuses it; logins

@@ -71,7 +71,7 @@ const sessionCookie = response => response.headers.getSetCookie().find(item => i
 test('email and password accounts require a session and cannot act as another person', async t => {
   const { call } = await fixture(t, {});
   assert.equal((await call('/api/state')).status, 401);
-  assert.equal((await call('/auth/providers')).body.boschConfigured, false);
+  assert.equal((await call('/auth/providers')).body.enterpriseConfigured, false);
   assert.equal((await call('/')).headers.get('location'), '/login');
   assert.equal((await call('/auth/password/register', { method: 'POST', body: { email: 'a@b.de', password: 'short' } })).status, 400);
 
@@ -104,46 +104,53 @@ test('email and password accounts require a session and cannot act as another pe
   assert.equal((await call('/api/state', { cookie })).status, 401);
 });
 
-test('Bosch SSO verifies PKCE, state and nonce, and an administrator can link accounts to existing people', async t => {
+test('Enterprise SSO verifies PKCE, state and nonce, and an administrator can link accounts to existing people', async t => {
   const issuer = `https://login.microsoftonline.com/${TENANT}/v2.0`;
-  const idp = await mockIdentityProvider({ issuer, claims: { name: 'Erika Mustermann', preferred_username: 'Erika.Mustermann@de.bosch.com', tid: TENANT } });
-  const { call } = await fixture(t, { BOSCH_CLIENT_ID: 'client-id', BOSCH_CLIENT_SECRET: 'secret', BOSCH_TENANT_ID: TENANT,
-    ADMIN_EMAILS: 'erika.mustermann@de.bosch.com' }, idp.fetcher);
-  assert.deepEqual((await call('/auth/providers')).body, { providers: [{ id: 'bosch', label: 'Bosch SSO' }], password: true, boschConfigured: true });
+  const idp = await mockIdentityProvider({ issuer, claims: { name: 'Erika Mustermann', preferred_username: 'Erika.Mustermann@example.com', tid: TENANT } });
+  const { call } = await fixture(t, { ENTERPRISE_CLIENT_ID: 'client-id', ENTERPRISE_CLIENT_SECRET: 'secret', ENTERPRISE_TENANT_ID: TENANT,
+    ENTERPRISE_IDENTITY_PROVIDER: 'legacy',
+    ADMIN_EMAILS: 'erika.mustermann@example.com' }, idp.fetcher);
+  assert.deepEqual((await call('/auth/providers')).body, { providers: [{ id: 'enterprise', label: 'Enterprise SSO' }], password: true, enterpriseConfigured: true });
 
-  const start = await call('/auth/login/bosch');
+  const start = await call('/auth/login/enterprise');
   assert.equal(start.status, 302);
   const authorize = idp.authorize(start.headers.get('location'));
-  assert.equal(authorize.searchParams.get('redirect_uri'), 'http://127.0.0.1:3000/auth/callback/bosch');
+  assert.equal(authorize.searchParams.get('redirect_uri'), 'http://127.0.0.1:3000/auth/callback/enterprise');
   assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
   const state = authorize.searchParams.get('state');
 
   // A callback without the browser-bound transaction cookie (login CSRF) is rejected.
-  const forged = await call(`/auth/callback/bosch?code=code-1&state=${state}`);
+  const forged = await call(`/auth/callback/enterprise?code=code-1&state=${state}`);
   assert.match(new URL(forged.headers.get('location'), 'http://x').searchParams.get('error'), /expired or was started in another browser/);
 
-  const again = await call('/auth/login/bosch');
+  const again = await call('/auth/login/enterprise');
   const retry = idp.authorize(again.headers.get('location'));
-  const callback = await call(`/auth/callback/bosch?code=code-1&state=${retry.searchParams.get('state')}`,
+  const callback = await call(`/auth/callback/enterprise?code=code-1&state=${retry.searchParams.get('state')}`,
     { cookie: again.headers.getSetCookie()[0].split(';')[0] });
   assert.equal(callback.status, 303);
   assert.equal(callback.headers.get('location'), '/');
   const cookie = sessionCookie(callback);
   const account = (await call('/api/state', { cookie })).body.auth.account;
-  assert.deepEqual({ name: account.name, email: account.email, isAdmin: account.isAdmin }, { name: 'Erika Mustermann', email: 'erika.mustermann@de.bosch.com', isAdmin: true });
+  assert.deepEqual({ name: account.name, email: account.email, isAdmin: account.isAdmin }, { name: 'Erika Mustermann', email: 'erika.mustermann@example.com', isAdmin: true });
 
   assert.equal((await call('/api/company', { cookie })).status, 200);
   const accounts = (await call('/api/admin/accounts', { cookie })).body;
-  assert.deepEqual(accounts.map(item => item.identities), [[{ provider: 'bosch', email: 'erika.mustermann@de.bosch.com' }]]);
+  assert.deepEqual(accounts.map(item => item.identities), [[{ provider: 'legacy', email: 'erika.mustermann@example.com' }]]);
   assert.equal((await call(`/api/admin/accounts/${account.id}`, { method: 'PATCH', cookie, body: { personId: 'missing' } })).status, 404);
   assert.equal((await call(`/api/admin/accounts/${account.id}`, { method: 'PATCH', cookie, body: { personId: 'alex' } })).body.profileId, 'alex');
   assert.equal((await call('/api/state', { cookie })).body.auth.account.profileId, 'alex');
 
   // Logging in again reuses the identity instead of creating another account.
-  const second = await call('/auth/login/bosch');
+  const second = await call('/auth/login/enterprise');
   const secondUrl = idp.authorize(second.headers.get('location'));
-  await call(`/auth/callback/bosch?code=code-1&state=${secondUrl.searchParams.get('state')}`, { cookie: second.headers.getSetCookie()[0].split(';')[0] });
+  await call(`/auth/callback/enterprise?code=code-1&state=${secondUrl.searchParams.get('state')}`, { cookie: second.headers.getSetCookie()[0].split(';')[0] });
   assert.equal((await call('/api/admin/accounts', { cookie })).body.length, 1);
+});
+
+test('enterprise identity namespace defaults to enterprise and rejects reserved names', () => {
+  const env = { ENTERPRISE_CLIENT_ID: 'client-id', ENTERPRISE_CLIENT_SECRET: 'secret', ENTERPRISE_TENANT_ID: TENANT };
+  assert.equal(authConfig(env).providers[0].identityProvider, 'enterprise');
+  assert.match(authConfig({ ...env, ENTERPRISE_IDENTITY_PROVIDER: 'password' }).errors.join(' '), /non-reserved/);
 });
 
 test('multi-tenant Microsoft login accepts only tokens whose issuer matches their tenant', async t => {

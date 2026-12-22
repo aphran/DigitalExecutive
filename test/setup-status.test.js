@@ -42,7 +42,7 @@ test('setup status reports each part with green, amber or red lights and never e
   assert.match(misconfigured.ai.action, /AI_CHAT_URL and AI_MODEL/);
 
   const whisperFarm = await setup(t, { env: { AI_PROVIDER: 'llm-farm', MODEL_FARM_API_KEY: SECRET, AI_MODEL: 'gpt-test',
-    AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/x/chat/completions?api-version=1' } });
+    AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/x/chat/completions?api-version=1' } });
   const farm = byId(whisperFarm);
   assert.equal(farm.ai.status, 'ok');
   assert.ok(farm.ai.details.includes('API key: set via MODEL_FARM_API_KEY (value hidden)'));

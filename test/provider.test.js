@@ -29,16 +29,23 @@ test('Farm configuration requires explicit deployment routes and never falls bac
   })), {
     'genaiplatform-farm-subscription-key': 'synthetic-key',
   });
+  assert.deepEqual(providerHeaders('synthetic-key', providerConfig({
+    AI_PROVIDER: 'llm-farm', AI_API_KEY_HEADER: 'X-Api-Key',
+  })), { 'X-Api-Key': 'synthetic-key' });
+  assert.throws(() => providerConfig({ AI_PROVIDER: 'llm-farm', AI_API_KEY_HEADER: 'Content-Type' }), /header name/);
   assert.throws(() => providerConfig({
-    AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'https://other.example/chat', AI_MODEL: 'test',
-  }), /endpoints must use/);
+    AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'https://other.example/chat',
+    AI_EMBEDDING_URL: 'https://different.example/embeddings', AI_MODEL: 'test',
+  }), /same origin/);
+  assert.throws(() => providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'http://other.example/chat' }), /HTTPS/);
+  assert.throws(() => providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'https://user:pass@other.example/chat' }), /credentials/);
 });
 
 test('Farm chat sends custom authentication, exact route and model, without Authorization', async () => {
   const provider = providerConfig({
     AI_PROVIDER: 'llm-farm', LLM_FARM_API_KEY: 'synthetic-key',
     LLM_FARM_AUTH: 'subscription-key',
-    AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/test/chat?api-version=test', AI_MODEL: 'test-deployment',
+    AI_CHAT_URL: 'https://gateway.example.com/test/chat?api-version=test', AI_MODEL: 'test-deployment',
   });
   const answer = await answerQuestion({
     executive: { name: 'Fictional', role: 'CEO', bio: '' }, question: 'Priority?',
@@ -61,7 +68,7 @@ test('documented BMF authentication accepts BMF_API_KEY and uses Bearer only', a
   const provider = providerConfig({
     AI_PROVIDER: 'llm-farm', BMF_API_KEY: 'synthetic-bmf-key',
     LLM_FARM_API_KEY: 'old-key',
-    AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/gpt-5-nano-2025-08-07/chat/completions?api-version=2025-04-01-preview',
+    AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/gpt-5-nano-2025-08-07/chat/completions?api-version=2025-04-01-preview',
     AI_MODEL: 'gpt-5-nano-2025-08-07',
   });
   assert.equal(provider.apiKey, 'synthetic-bmf-key');

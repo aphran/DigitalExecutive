@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "start:voices": "VOICE_FINGERPRINTS=speechbrain node --env-file-if-exists=.env server.js",
+    "hooks:install": "git config --local core.hooksPath .githooks",
+    "check:staged": "node scripts/check-staged.js",
     "voices:setup": "python3 -m venv .venv-voices && .venv-voices/bin/python -m pip install -r requirements-voices.txt",
     "test:voices": "VOICE_FINGERPRINT_SMOKE=true node --test test/voice-fingerprints.test.js",
     "test": "VOICE_FINGERPRINTS=off CHAT_MEMORY=off SEMANTIC_SEARCH=off node --test",

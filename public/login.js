@@ -26,23 +26,11 @@ async function load() {
   }
   const response = await fetch('/auth/providers');
   const config = await response.json();
-  const placeholder = [];
-  if (!config.boschConfigured) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.disabled = true;
-    button.className = 'login-provider login-provider-bosch';
-    button.textContent = 'Sign in with Bosch SSO';
-    const note = document.createElement('p');
-    note.className = 'login-hint';
-    note.textContent = 'Bosch SSO is not configured yet. An administrator must add the Bosch Entra ID app registration.';
-    placeholder.push(button, note);
-  }
-  $('#login-providers').replaceChildren(...placeholder, ...config.providers.map(provider => {
+  $('#login-providers').replaceChildren(...config.providers.map(provider => {
     const link = document.createElement('a');
     link.href = `/auth/login/${encodeURIComponent(provider.id)}`;
     link.className = `login-provider login-provider-${provider.id}`;
-    link.textContent = provider.id === 'bosch' ? 'Sign in with Bosch SSO' : `Continue with ${provider.label}`;
+    link.textContent = `Continue with ${provider.label}`;
     return link;
   }));
   $('#password-form').hidden = !config.password;

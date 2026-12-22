@@ -4,7 +4,7 @@ import { transcribeGemini, validateTranscript } from '../lib/transcription.js';
 
 const base = {
   audio: Buffer.from('synthetic-audio'), duration: 120, offset: 240, model: 'gemini-3.7-flash',
-  provider: { chatUrl: 'https://aoai-farm.bosch-temp.com/test', header: 'Authorization' },
+  provider: { chatUrl: 'https://gateway.example.com/test', header: 'Authorization' },
   apiKey: 'synthetic-key',
 };
 const transcript = { text: 'A "quoted" sentence.\nSecond line.', segments: [

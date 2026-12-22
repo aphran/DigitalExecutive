@@ -44,7 +44,7 @@ export function personaMode(id = app.executiveId) {
 // Without real login (AUTH=off) everyone keeps the full sandbox controls.
 function isAdmin() { return !app.state?.auth?.enabled || Boolean(app.state.auth.account?.isAdmin); }
 export function profileName(id) { return app.state?.profiles.find(profile => profile.id === id)?.name || 'Unknown person'; }
-export const PROVIDER_LABELS = { bosch: 'Bosch SSO', google: 'Google', microsoft: 'Microsoft', apple: 'Apple', facebook: 'Facebook', password: 'Email and password' };
+export const PROVIDER_LABELS = { enterprise: 'Enterprise SSO', google: 'Google', microsoft: 'Microsoft', apple: 'Apple', facebook: 'Facebook', password: 'Email and password' };
 function renderLogin() {
   const account = app.state.auth?.enabled ? app.state.auth.account : null;
   $('#simulated-login').hidden = Boolean(account);

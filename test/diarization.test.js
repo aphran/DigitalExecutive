@@ -17,7 +17,7 @@ import { clusterFingerprintTurns } from '../lib/voice-fingerprints.js';
 const execute = promisify(execFile);
 const provider = providerConfig({
   AI_PROVIDER: 'llm-farm', AI_MODEL: 'gemini-3.7-flash', AI_TRANSCRIPTION_MODE: 'gemini',
-  AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/gemini-3.7-flash/chat/completions?api-version=2025-04-01-preview',
+  AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/gemini-3.7-flash/chat/completions?api-version=2025-04-01-preview',
 });
 const segments = [
   { start: 0, end: 2, text: 'Do not send this transcript or an executive name.' },

@@ -40,6 +40,17 @@ semantic search, every knowledge passage is also sent once to compute its
 embedding (`SEMANTIC_SEARCH=off` prevents this). Provider
 errors are shown explicitly; there is no silent fallback to simulated AI.
 
+## Commit hygiene
+
+Run `npm run hooks:install` once per clone to enable the included pre-commit
+check (this replaces any existing `core.hooksPath` setting). It checks staged
+file names and contents for a specific company name and blocks staged local
+environment files and `data/`. The policy script itself is excluded because it
+defines the blocked name. It does not scan Git history, all possible sensitive
+information, or reliably inspect binary formats; review changes and use a
+dedicated secret scanner before sharing. Git hooks are local and can be bypassed.
+Existing history is not cleaned by a new commit.
+
 ## Setup status
 
 Click **Setup status** at the bottom of the sidebar to see whether everything is
@@ -61,7 +72,7 @@ cause failures). Each check explains what is wrong and what to do:
 | Prompt caching | Share of chat prompt tokens the provider served from its cache since the server started (when the provider reports it) |
 | Company profile | Whether the shared company profile is filled in (amber while empty), how many fields, and who saved it last |
 | Dreaming, Conversation memory, Built-in knowledge | Feature state |
-| Access control | Login methods, redirect URIs, HTTPS, Bosch SSO and administrators configured |
+| Access control | Login methods, redirect URIs, HTTPS and administrators configured |
 
 These checks are free and only read local configuration. **Run live checks**
 additionally sends one tiny chat request to the provider, which verifies the key,
@@ -280,7 +291,7 @@ provider plus email and password:
 
 | Provider | Settings | Notes |
 |---|---|---|
-| **Bosch SSO** | `BOSCH_TENANT_ID`, `BOSCH_CLIENT_ID`, `BOSCH_CLIENT_SECRET` | Microsoft Entra ID, Bosch tenant only (OpenID Connect with PKCE) |
+| **Enterprise SSO** | `ENTERPRISE_TENANT_ID`, `ENTERPRISE_CLIENT_ID`, `ENTERPRISE_CLIENT_SECRET` | Microsoft Entra ID, single tenant (OpenID Connect with PKCE) |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | |
 | Microsoft | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, optional `MICROSOFT_TENANT` (default `common`) | Personal and work/school accounts of any tenant |
 | Apple | `APPLE_CLIENT_ID` (Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY_FILE` | Requires HTTPS on a registered domain |
@@ -290,7 +301,7 @@ provider plus email and password:
 A provider appears only when its client ID is set; incomplete settings stop the
 server with an explanation. In each provider's console register the redirect URI
 `<PUBLIC_URL>/auth/callback/<provider>`, for example
-`https://digital-executive.example.bosch.com/auth/callback/bosch`. **Setup status**
+`https://digital-executive.example.com/auth/callback/enterprise`. **Setup status**
 lists the exact redirect URIs.
 
 **Running on an internal server.** Set `HOST=0.0.0.0`, `PUBLIC_URL` to the HTTPS
@@ -300,30 +311,32 @@ through `PUBLIC_URL`. Except for `localhost`, every provider requires HTTPS
 redirect URIs, and session cookies are marked `Secure` only with an `https://`
 `PUBLIC_URL`. `AUTH=off` is refused unless the server binds to loopback.
 
-**Registering Bosch SSO.** Follow the Bosch
-[OIDC configuration](https://inside-docupedia.bosch.com/confluence/spaces/dirservices/pages/1781455568/OIDC+Configuration)
-and [onboarding process](https://inside-docupedia.bosch.com/confluence/spaces/dirservices/pages/1094166107/Bosch+IdP+Onboarding+Process).
-Register an Entra ID application in the Bosch tenant with *single tenant* accounts
-and a *Web* redirect URI `<PUBLIC_URL>/auth/callback/bosch`. For
-`https://openexec-wolf.internal.bosch.cloud`, the redirect URI is
-`https://openexec-wolf.internal.bosch.cloud/auth/callback/bosch`. Add the OIDC
-permissions `openid`, `profile` and `email`; remove `User.Read` if possible.
+**Registering Enterprise SSO.** Register an Entra ID application in your tenant
+with *single tenant* accounts and a *Web* redirect URI
+`<PUBLIC_URL>/auth/callback/enterprise`. Add the OIDC permissions `openid`,
+`profile` and `email`; remove `User.Read` if possible.
 Configure at least two owners on both the app registration and enterprise
 application. The first sign-in may require an administrator consent request and
 approval.
 
-Set `PUBLIC_URL` to the external HTTPS origin and supply `BOSCH_TENANT_ID`,
-`BOSCH_CLIENT_ID` and `BOSCH_CLIENT_SECRET` to the running server through its
+Set `PUBLIC_URL` to the external HTTPS origin and supply `ENTERPRISE_TENANT_ID`,
+`ENTERPRISE_CLIENT_ID` and `ENTERPRISE_CLIENT_SECRET` to the running server through its
 secure configuration. The client secret is sensitive; do not commit or share it.
 Restart the server after changing settings. To restrict SSO access to certain
 employees, enable *assignment required* on the enterprise application and assign
 the allowed users or groups. Other enabled sign-in methods remain available; set
 `AUTH_PASSWORD=off` if password sign-in must also be disabled.
 
+When migrating an existing installation, copy the previous tenant, client ID and
+secret into the `ENTERPRISE_*` settings and register the new callback URI. To
+retain existing accounts, set `ENTERPRISE_IDENTITY_PROVIDER` to the previous
+provider ID used in the account database before the first sign-in. Do not reuse
+the identity namespace of a different provider or tenant.
+
 **Accounts and people.** Each first login creates an account and a new person
 named after the login. Logging in again with the same provider reuses it; logins
 through different providers are separate accounts. Administrators, whose
-*verified* email (Bosch SSO, or Google/Apple with a verified address) appears in
+*verified* email (Enterprise SSO, or Google/Apple with a verified address) appears in
 `ADMIN_EMAILS`, see a **Users** button: there they can let an account act as any
 existing person or executive. The account then sees that person's chats and
 private knowledge and owns that executive's digital twin. The server always takes
@@ -500,25 +513,25 @@ Set `AI_PROVIDER=llm-farm` and `MODEL_FARM_API_KEY` in the ignored local `.env`
 (`BMF_API_KEY` and `LLM_FARM_API_KEY` are also supported, in that precedence
 order after `MODEL_FARM_API_KEY`). Exporting the variable before `npm start`
 also works; shell environment variables override the same variable in `.env`.
-The key is sent only server-side as `Authorization: Bearer <key>`, matching
-the BMF Getting Started instructions. If your Welcome Email specifically
-requires the legacy custom header, set `LLM_FARM_AUTH=subscription-key`
-to send `genaiplatform-farm-subscription-key` instead. Only one authentication
+The key is sent only server-side as `Authorization: Bearer <key>`. If your
+gateway requires another header, set `AI_API_KEY_HEADER` to its name; the key
+is then sent as the header value. For the legacy subscription header, set
+`LLM_FARM_AUTH=subscription-key` instead. Only one authentication
 header is sent; there is no automatic authentication retry.
 It is never returned by `/api/state` or embedded in browser assets.
 
-For the documented GPT-5 nano deployment, use:
+For example (replace the hostname, route and model with your provider's values):
 
 ```ini
 AI_PROVIDER=llm-farm
 LLM_FARM_AUTH=bearer
-AI_CHAT_URL=https://aoai-farm.bosch-temp.com/api/openai/deployments/gpt-5-nano-2025-08-07/chat/completions?api-version=2025-04-01-preview
+AI_CHAT_URL=https://gateway.example.com/api/openai/deployments/gpt-5-nano-2025-08-07/chat/completions?api-version=2025-04-01-preview
 AI_MODEL=gpt-5-nano-2025-08-07
 ```
 
 Set the key separately in `.env`, never in browser code. HTTP 401 means
-the gateway rejected the credentials; check your active subscription and
-Welcome Email key/authentication settings. A configured endpoint is not proof
+the gateway rejected the credentials; check your subscription and
+authentication settings. A configured endpoint is not proof
 that credentials or model access have been validated.
 
 For a different deployment obtain `AI_CHAT_URL` and `AI_MODEL` from your Farm
@@ -530,21 +543,22 @@ Use `VIDEO_VISION_MODEL` for a separately deployed vision model if needed.
 Responses must be OpenAI-compatible chat-completion JSON and Whisper-compatible
 `verbose_json` speech segments. Not all gateways expose transcription or vision.
 
-Farm endpoints must use HTTPS on `aoai-farm.bosch-temp.com`; credential-bearing
-redirects are rejected. There is no fallback to OpenAI when Farm routes are
+Configure all Farm endpoints on the same HTTPS origin. Only use a trusted
+gateway: it receives the API key and request data. Credential-bearing redirects
+are rejected. There is no fallback to OpenAI when Farm routes are
 missing. Instead the UI reports the missing configuration and disables analysis.
 Document extraction remains available locally. Restart after editing `.env`.
 Never commit keys; rotate any key shared in chat.
 
 #### Gemini 3.7 Flash for all AI tasks
 
-The Bosch Farm OpenAI-compatible route supports Gemini audio input as well
-as chat and images. With your Farm key configured, set:
+If your OpenAI-compatible gateway supports Gemini audio input as well as chat
+and images, configure its actual endpoint and model, for example:
 
 ```ini
 AI_PROVIDER=llm-farm
 LLM_FARM_AUTH=bearer
-AI_CHAT_URL=https://aoai-farm.bosch-temp.com/api/openai/deployments/gemini-3.7-flash/chat/completions?api-version=2025-04-01-preview
+AI_CHAT_URL=https://gateway.example.com/api/openai/deployments/gemini-3.7-flash/chat/completions?api-version=2025-04-01-preview
 AI_MODEL=gemini-3.7-flash
 AI_TRANSCRIPTION_MODE=gemini
 ```
@@ -722,7 +736,7 @@ cut by 15 percent", and German questions find English sources.
 | LLM Farm | `AI_EMBEDDING_URL`, for example the `text-embedding-3-small` deployment below; the deployment name is the model label |
 
 ```ini
-AI_EMBEDDING_URL=https://aoai-farm.bosch-temp.com/api/openai/deployments/askbosch-prod-farm-openai-text-embedding-3-small/embeddings?api-version=2024-02-01
+AI_EMBEDDING_URL=https://gateway.example.com/api/openai/deployments/example-embedding-small/embeddings?api-version=2024-02-01
 ```
 
 How it works:

@@ -294,8 +294,8 @@ main.login-card { flex: 0 1 400px; width: min(400px, 100%); max-width: 400px; he
 .login-providers { display: grid; gap: 8px; }
 .login-provider { display: block; text-align: center; padding: 10px 14px; border: 1px solid var(--line, #dce1d8); border-radius: 8px; color: inherit; text-decoration: none; font-weight: 600; }
 .login-provider:hover { border-color: #6d9680; }
-.login-provider-bosch { background: #007bc0; border-color: #007bc0; color: #fff; }
-.login-provider-bosch:hover { background: #00629a; border-color: #00629a; }
+.login-provider-enterprise { background: #007bc0; border-color: #007bc0; color: #fff; }
+.login-provider-enterprise:hover { background: #00629a; border-color: #00629a; }
 button.login-provider { width: 100%; font: inherit; font-weight: 600; }
 button.login-provider:disabled { opacity: .5; cursor: not-allowed; }
 .login-divider { display: flex; align-items: center; gap: 10px; color: var(--muted, #748078); font-size: 12px; }

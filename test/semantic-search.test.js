@@ -114,16 +114,17 @@ test('background indexing embeds every passage and removes vectors of deleted do
 });
 
 test('semantic search configuration follows the AI provider and validates its settings', () => {
-  const farm = providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/chat/chat/completions',
+  const farm = providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/chat/chat/completions',
     AI_MODEL: 'chat', MODEL_FARM_API_KEY: 'key' });
   assert.match(semanticSearchConfig(farm, 'key', {}).reason, /AI_EMBEDDING_URL/);
   // Without an endpoint there is no model, so cached vectors of the real model are never pruned.
   assert.equal(farm.embeddingModel, null);
   const withEmbeddings = providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: farm.chatUrl, AI_MODEL: 'chat', MODEL_FARM_API_KEY: 'key',
-    AI_EMBEDDING_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/farm-embedding-small/embeddings?api-version=2024-02-01' });
+    AI_EMBEDDING_URL: 'https://gateway.example.com/api/openai/deployments/farm-embedding-small/embeddings?api-version=2024-02-01' });
   assert.equal(withEmbeddings.embeddingModel, 'farm-embedding-small');
   assert.equal(semanticSearchConfig(withEmbeddings, 'key', {}).enabled, true);
-  assert.throws(() => providerConfig({ AI_PROVIDER: 'llm-farm', AI_EMBEDDING_URL: 'https://example.com/embeddings' }), /aoai-farm/);
+  assert.throws(() => providerConfig({ AI_PROVIDER: 'llm-farm', AI_CHAT_URL: farm.chatUrl,
+    AI_EMBEDDING_URL: 'https://other.example/embeddings' }), /same origin/);
   assert.equal(semanticSearchConfig(provider, '', {}).enabled, false);
   assert.equal(semanticSearchConfig(provider, 'key', { SEMANTIC_SEARCH: 'off' }).enabled, false);
   assert.throws(() => semanticSearchConfig(provider, 'key', { SEMANTIC_MIN_SIMILARITY: '1.5' }), /between 0 and 1/);

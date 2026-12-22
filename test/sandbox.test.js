@@ -576,7 +576,7 @@ test('the system prompt is a stable cacheable prefix; per-question content comes
   const answer = await answerQuestion({ ...input, provider: providerConfig({ OPENAI_API_KEY: 'key' }) });
   assert.deepEqual(answer.usage, { promptTokens: 2000, cachedTokens: 1536 });
   await answerQuestion({ ...input, provider: providerConfig({ AI_PROVIDER: 'llm-farm', MODEL_FARM_API_KEY: 'key', AI_MODEL: 'model',
-    AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/model/chat/completions' }) });
+    AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/model/chat/completions' }) });
   assert.equal(bodies[0].prompt_cache_key, 'executive-cfo');
   assert.equal(bodies[1].prompt_cache_key, undefined);
   assert.equal(promptUsage({ prompt_tokens: 900 }).cachedTokens, null);
@@ -810,7 +810,7 @@ test('streamed answers deliver each piece as it arrives and resolve to the same 
   deltas.length = 0;
   const sources = [{ label: 'S1', title: 'Plan', text: 'Buffer.' }];
   const farm = providerConfig({ AI_PROVIDER: 'llm-farm', MODEL_FARM_API_KEY: 'key', AI_MODEL: 'model',
-    AI_CHAT_URL: 'https://aoai-farm.bosch-temp.com/api/openai/deployments/model/chat/completions' });
+    AI_CHAT_URL: 'https://gateway.example.com/api/openai/deployments/model/chat/completions' });
   const fallback = await answerQuestion({ ...input, sources, provider: farm,
     fetcher: async (_url, options) => {
       payload = JSON.parse(options.body);
